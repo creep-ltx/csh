@@ -174,6 +174,8 @@ static void csi(const int *p, int np, int priv, int inter, int f, int fromamiga)
         break;
     case '|':                                  /* a raw input event: 12 = resized */
         if (p0 == 12) { term_outs("\x9b" "0 q"); term_flush(); }
+        else if (p0 == 11) push(K_ENDED);      /* 11 = the close gadget: csh ends, as
+                                                * the stock Shell's EOF does */
         break;
     }
 }
@@ -423,7 +425,9 @@ int term_open(BPTR in, BPTR out)
     if (term_cterm < 0) term_cterm = iscterm(conport);
     SetMode(tin, 1);
     isopen = 1;
-    term_outs("\x9b" "12{");                   /* resizes reported */
+    term_outs("\x9b" "11{" "\x9b" "12{");     /* the close gadget and resizes reported
+                                                * (raw mode: unasked, a console drops the
+                                                * close click - 0.1b17) */
     if (term_cterm) term_outs("\x1b[?2004h\x1b[?7727h");  /* marked pastes (and xterm's modified
                                                  * arrows); keys typed while a command runs
                                                  * stay keys for the prompt (CTerm 0.3b33) */
@@ -469,7 +473,7 @@ void term_close(void)
 {
     if (!isopen) return;
     collect(1);
-    term_outs("\x9b" "12}");
+    term_outs("\x9b" "11}" "\x9b" "12}");     /* a command running gets the stock EOF */
     if (term_cterm) term_outs("\x1b[?2004l");
     term_flush();
     SetMode(tin, 0);

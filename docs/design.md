@@ -220,6 +220,15 @@ run apart.
 
 ## One csh (0.1b11, 2026-10-15: the user's plan, steps 1-4 done in FS-UAE)
 
+**0.1b17 (2026-11-27, FS-UAE 3.2.1 only, not on the A1200 yet): the close gadget works.** The user
+reported that clicking a csh window's close gadget did nothing (EndCLI needed). csh's prompt puts the
+console in raw mode, and a raw console drops the close click unless the program asked for it (stock
+CON: and CCON both). csh now asks for class 11 with the resize class (CSI 11{ beside 12{) and ends on
+the report, as the stock Shell's EOF does; term_close() turns it off again, so a command running gets
+the stock EOF. Checked against the stock Shell: at the prompt one click closes; while `Ask` waits the
+first click ends Ask and the second closes - the same in CON: and CCON:. Also: COLUMNS is set again
+after the prompt, so a resize at the prompt reaches the very next command (it lagged one line).
+
 **0.1b16 (2026-10-25) INSTALLED on the A1200 the same day (L:csh, L:csh-0.1b14.bak kept; with CCON 1.3.1b3 and CTerm 0.3b55; Ctrl-Z checked there in CCON and CTerm; the user asked): about 10 KB less in every csh window** (plan item 6, changed with the
 user's OK). Measured first: every typed line goes through the language, so loading it on first
 use would load it at the first prompt; and csh is resident, its code (~140 KB) is in memory once

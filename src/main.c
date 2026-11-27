@@ -332,6 +332,18 @@ static int buffered_line(BPTR f)
     return 0;
 }
 
+/* the window's width for programs like ls (only when it changed) */
+static void setcolumns(void)
+{
+    static int lastcols;
+    if (term_cols != lastcols) {
+        char b[12];
+        ltoa10(term_cols, b);
+        SetVar("COLUMNS", b, -1, LV_VAR | GVF_LOCAL_ONLY);
+        lastcols = term_cols;
+    }
+}
+
 static int editing = -1;     /* csh edits the line itself (an interactive console) */
 
 static const char *histback(int k)
@@ -590,20 +602,14 @@ shell:
                 /* opened first: it finds out whether this is CTerm, which the
                  * prompt's colours depend on */
                 if (!term_open(cli->cli_StandardInput, csh.out)) { editing = 0; continue; }
-                {   /* the window's width for programs like ls (only when it changed) */
-                    static int lastcols;
-                    if (term_cols != lastcols) {
-                        char b[12];
-                        ltoa10(term_cols, b);
-                        SetVar("COLUMNS", b, -1, LV_VAR | GVF_LOCAL_ONLY);
-                        lastcols = term_cols;
-                    }
-                }
+                setcolumns();
                 {
                     static char rp[300];
                     edit_rprompt = lang_more ? NULL : varprompt("RPROMPT", NULL, 1, rp, sizeof rp);
                 }
                 n = edit_line(lang_more ? ps2() : prompt_text(1), line, sizeof line - 1);
+                setcolumns();           /* resized while the prompt was up: the line's
+                                         * command sees the new width (0.1b17) */
                 term_close();
                 if (n == -2) { lang_reset(); continue; }
                 if (n < 0) break;
